@@ -71,7 +71,7 @@ export default function LibraryPage() {
       {session?.isSuperadmin ? (
         <PageActions>
           <p className="text-sm text-muted-foreground">Como administrador da plataforma, você publica conteúdos para todos os clientes.</p>
-          <Button onClick={() => setForm({ group: null })} type="button">
+          <Button data-tour="library-publish" onClick={() => setForm({ group: null })} type="button">
             <Plus className="h-4 w-4" /> Publicar conteúdo
           </Button>
         </PageActions>
@@ -79,7 +79,7 @@ export default function LibraryPage() {
       {library.error ? <ErrorBanner message={library.error} /> : null}
       {library.isLoading && !library.data ? <LoadingSkeleton className="h-64" /> : null}
       {libraryMedia.data?.length ? (
-        <section className="mb-8">
+        <section className="mb-8" data-tour="library-dynamic">
           <h2 className="mb-1 text-lg font-semibold text-primary">Conteúdos dinâmicos prontos</h2>
           <p className="mb-3 text-sm text-muted-foreground">Atualizam sozinhos (hora, cotação, clima, notícias, frases, feriados). Escolha e inclua nos terminais.</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -116,8 +116,8 @@ export default function LibraryPage() {
         <EmptyState description="Em breve novos conteúdos prontos estarão disponíveis aqui." icon={Library} title="Biblioteca vazia" />
       ) : null}
 
-      {categories.map((category) => (
-        <section className="mb-8" key={category}>
+      {categories.map((category, categoryIndex) => (
+        <section className="mb-8" data-tour={categoryIndex === 0 ? "library-groups" : undefined} key={category}>
           <h2 className="mb-3 text-lg font-semibold text-primary">{category}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {groups

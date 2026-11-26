@@ -90,7 +90,7 @@ export default function MediaPage() {
   return (
     <AppShell description="Vídeos, imagens, links e conteúdos dinâmicos que vão para as telas." title="Mídias">
       <PageActions>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-tour="media-filters">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input className="w-56 pl-9" onChange={(event) => setSearch(event.target.value)} placeholder="Buscar mídia" value={search} />
@@ -109,7 +109,7 @@ export default function MediaPage() {
             </Button>
           ) : null}
         </div>
-        <Button onClick={() => setChooserOpen(true)} type="button">
+        <Button data-tour="media-new" onClick={() => setChooserOpen(true)} type="button">
           <Plus className="h-4 w-4" /> Nova mídia
         </Button>
       </PageActions>
@@ -130,7 +130,7 @@ export default function MediaPage() {
       ) : null}
 
       {list.length ? (
-        <Table>
+        <Table tourId="media-table">
           <thead>
             <tr>
               <Th className="w-8">

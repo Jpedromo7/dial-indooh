@@ -206,7 +206,7 @@ export default function ScreenDetailPage() {
       {data ? (
         <div className="grid gap-5 xl:grid-cols-[1fr_26rem]">
           <div className="grid content-start gap-5">
-            <Card className="bg-card/70">
+            <Card className="bg-card/70" data-tour="screen-header">
               <CardContent className="flex flex-wrap items-start gap-4 p-5">
                 {data.imageUrl ? (
                   <img alt="" className="h-20 w-20 rounded-lg object-cover" src={data.imageUrl} />
@@ -260,6 +260,7 @@ export default function ScreenDetailPage() {
               </CardContent>
             </Card>
 
+            <div className="w-fit max-w-full" data-tour="screen-tabs">
             <Tabs
               onChange={setTab}
               options={[
@@ -269,6 +270,7 @@ export default function ScreenDetailPage() {
               ]}
               value={tab}
             />
+            </div>
 
             {tab === "overview" ? (
               <>
@@ -307,7 +309,7 @@ export default function ScreenDetailPage() {
                     </CardContent>
                   </Card>
                 </div>
-                <Card className="bg-card/70">
+                <Card className="bg-card/70" data-tour="screen-notes">
                   <CardHeader>
                     <CardTitle className="text-base">Anotações</CardTitle>
                   </CardHeader>
@@ -345,10 +347,10 @@ export default function ScreenDetailPage() {
             {tab === "events" ? <RecentEvents detail={data} /> : null}
           </div>
 
-          <Card className="h-fit bg-card/70 xl:sticky xl:top-24">
+          <Card className="h-fit bg-card/70 xl:sticky xl:top-24" data-tour="screen-playlist">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-base">Lista de reprodução</CardTitle>
-              <Button onClick={() => setPickerOpen(true)} size="sm" type="button">
+              <Button data-tour="screen-add" onClick={() => setPickerOpen(true)} size="sm" type="button">
                 <Plus className="h-4 w-4" /> Incluir mídia
               </Button>
             </CardHeader>
@@ -395,7 +397,7 @@ export default function ScreenDetailPage() {
                   <Button disabled={items.length < 2} onClick={shuffleOnce} size="sm" title="Embaralhar a ordem agora" type="button" variant="secondary">
                     <Shuffle className="h-4 w-4" />
                   </Button>
-                  <Button disabled={!dirty || isSaving} onClick={() => void saveItems()} size="sm" type="button">
+                  <Button data-tour="screen-save" disabled={!dirty || isSaving} onClick={() => void saveItems()} size="sm" type="button">
                     <Save className="h-4 w-4" /> {isSaving ? "Salvando..." : "Salvar"}
                   </Button>
                 </div>

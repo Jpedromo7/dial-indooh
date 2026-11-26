@@ -91,12 +91,12 @@ function SettingsContent() {
 
   return (
     <AppShell description="Personalize a conta, o rodapé das TVs e o seu perfil." title="Configurações">
-      <div className="mb-5">
+      <div className="mb-5 w-fit max-w-full" data-tour="settings-tabs">
         <Tabs onChange={setTab} options={tabs} value={tab} />
       </div>
 
       {tab === "footer" && account ? (
-        <Card className="bg-card/70">
+        <Card className="bg-card/70" data-tour="settings-content">
           <CardHeader>
             <CardTitle className="text-base">Barra de rodapé</CardTitle>
             <p className="text-sm text-muted-foreground">Aparece nos terminais com “Barra de rodapé” ligada no cadastro.</p>
@@ -143,7 +143,7 @@ function SettingsContent() {
       ) : null}
 
       {tab === "branding" && account ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2" data-tour="settings-content">
           <Card className="bg-card/70">
             <CardHeader>
               <CardTitle className="text-base">Identidade da conta</CardTitle>
@@ -188,7 +188,7 @@ function SettingsContent() {
       ) : null}
 
       {tab === "tv" && account ? (
-        <Card className="bg-card/70">
+        <Card className="bg-card/70" data-tour="settings-content">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Tv className="h-5 w-5 text-primary" /> Instalar o app nas TVs
@@ -246,7 +246,7 @@ function SettingsContent() {
       ) : null}
 
       {tab === "profile" ? (
-        <Card className="max-w-2xl bg-card/70">
+        <Card className="max-w-2xl bg-card/70" data-tour="settings-content">
           <CardHeader>
             <CardTitle className="text-base">Meu perfil</CardTitle>
           </CardHeader>

@@ -80,13 +80,13 @@ export default function UsersPage() {
     <AppShell description="Quem acessa o painel desta conta e quais terminais cada um enxerga." title="Usuários">
       <PageActions>
         <p className="text-sm text-muted-foreground">{users.data?.length ?? 0} usuário(s)</p>
-        <Button onClick={() => open("new")} type="button">
+        <Button data-tour="users-new" onClick={() => open("new")} type="button">
           <Plus className="h-4 w-4" /> Novo usuário
         </Button>
       </PageActions>
       {users.error ? <ErrorBanner message={users.error} /> : null}
       {users.data?.length ? (
-        <Table>
+        <Table tourId="users-table">
           <thead>
             <tr>
               <Th>Nome</Th>

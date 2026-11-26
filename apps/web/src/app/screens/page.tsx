@@ -86,7 +86,7 @@ export default function ScreensPage() {
   return (
     <AppShell description="Cadastre TVs, acompanhe o status e monte a programação de cada uma." title="Terminais">
       <PageActions>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-tour="screens-filters">
           {(
             [
               ["all", `Todos (${list.length})`],
@@ -119,6 +119,7 @@ export default function ScreensPage() {
         </div>
         {session?.isAdmin ? (
           <Button
+            data-tour="screens-new"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);
@@ -145,7 +146,7 @@ export default function ScreensPage() {
       ) : null}
 
       {visible.length > 0 ? (
-        <Table>
+        <Table tourId="screens-table">
           <thead>
             <tr>
               <Th>Nome</Th>
@@ -157,7 +158,7 @@ export default function ScreensPage() {
             </tr>
           </thead>
           <tbody>
-            {visible.map((screen) => (
+            {visible.map((screen, index) => (
               <tr className="cursor-pointer hover:bg-muted/20" key={screen.id} onClick={() => router.push(`/screens/${screen.id}`)}>
                 <Td>
                   <div className="flex items-center gap-3">
@@ -200,7 +201,7 @@ export default function ScreensPage() {
                 </Td>
                 <Td className="text-xs text-muted-foreground">{screen.lastHeartbeatAt ? formatDate(screen.lastHeartbeatAt) : "Nunca"}</Td>
                 <Td className="text-right">
-                  <div className="flex justify-end" onClick={(event) => event.stopPropagation()}>
+                  <div className="flex justify-end" data-tour={index === 0 ? "screens-actions" : undefined} onClick={(event) => event.stopPropagation()}>
                     <IconButton label={screen.isFavorite ? "Remover dos favoritos" : "Favoritar"} onClick={() => void toggleFavorite(screen)}>
                       <Star className={cn("h-4 w-4", screen.isFavorite && "fill-amber-400 text-amber-500")} />
                     </IconButton>

@@ -163,6 +163,8 @@ export const apiClient = {
   login: (email: string, password: string) => request<{ user: { id: string; name: string } }>("/api/auth/login", "POST", { email, password }),
   logout: () => request("/api/auth/logout", "POST"),
   getSession: () => request<SessionDto>("/api/session"),
+  getSeenTutorials: () => request<{ seen: string[] }>("/api/session/tutorials"),
+  markTutorialSeen: (id: string) => request<{ seen: string[] }>("/api/session/tutorials", "POST", { id }),
   switchAccount: (accountId: string | null) => request("/api/session/account", "POST", { accountId }),
   updateProfile: (input: { name?: string; avatarUrl?: string | null; timezone?: string | null; currentPassword?: string; newPassword?: string }) =>
     request<UserDto>("/api/session/profile", "PATCH", input),

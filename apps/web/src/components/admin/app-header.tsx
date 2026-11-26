@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Menu, UserCircle } from "lucide-react";
+import { Bell, ChevronDown, CircleHelp, LogOut, Menu, UserCircle } from "lucide-react";
 import type { NotificationDto } from "@dialindooh/shared";
 import { useSession } from "@/components/layout/session-context";
 import { useToast } from "@/components/feedback/toast";
@@ -13,7 +13,17 @@ import { Select } from "@/components/ui/form";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
-export function AppHeader({ title, description, onOpenMenu }: { title: string; description?: string; onOpenMenu: () => void }) {
+export function AppHeader({
+  title,
+  description,
+  onOpenMenu,
+  onOpenHelp
+}: {
+  title: string;
+  description?: string;
+  onOpenMenu: () => void;
+  onOpenHelp?: () => void;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const { session } = useSession();
@@ -61,7 +71,7 @@ export function AppHeader({ title, description, onOpenMenu }: { title: string; d
     <header className="sticky top-0 z-20 border-b bg-background/80 px-4 py-3 backdrop-blur-xl lg:px-8">
       <div className="flex items-center justify-between gap-3" ref={panelRef}>
         <div className="flex min-w-0 items-center gap-3">
-          <Button aria-label="Abrir menu" className="lg:hidden" onClick={onOpenMenu} size="icon" type="button" variant="ghost">
+          <Button aria-label="Abrir menu" className="lg:hidden" data-tour="menu-button" onClick={onOpenMenu} size="icon" type="button" variant="ghost">
             <Menu className="h-5 w-5" />
           </Button>
           <div className="min-w-0">
@@ -70,6 +80,20 @@ export function AppHeader({ title, description, onOpenMenu }: { title: string; d
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {onOpenHelp ? (
+            <Button
+              aria-label="Ajuda: ver o passo a passo desta página"
+              className="gap-1.5 px-2.5 text-muted-foreground hover:text-foreground"
+              data-tour="help"
+              onClick={onOpenHelp}
+              title="Ajuda: ver o passo a passo desta página"
+              type="button"
+              variant="ghost"
+            >
+              <CircleHelp className="h-5 w-5" />
+              <span className="hidden text-sm md:inline">Ajuda</span>
+            </Button>
+          ) : null}
           <ThemeToggle className="hidden sm:inline-flex" compact />
           {session && session.accounts.length > 1 ? (
             <Select
@@ -88,7 +112,7 @@ export function AppHeader({ title, description, onOpenMenu }: { title: string; d
           ) : null}
 
           <div className="relative">
-            <Button aria-label="Notificações" onClick={() => setShowNotifications((value) => !value)} size="icon" type="button" variant="ghost">
+            <Button aria-label="Notificações" data-tour="notifications" onClick={() => setShowNotifications((value) => !value)} size="icon" type="button" variant="ghost">
               <Bell className="h-5 w-5" />
               {notifications.length ? (
                 <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
@@ -122,6 +146,7 @@ export function AppHeader({ title, description, onOpenMenu }: { title: string; d
           <div className="relative">
             <button
               className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+              data-tour="user-menu"
               onClick={() => setShowUserMenu((value) => !value)}
               type="button"
             >

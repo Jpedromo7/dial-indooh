@@ -171,10 +171,11 @@ function WidgetPageContent() {
   return (
     <AppShell description={meta.description} title={meta.title}>
       <div className="grid gap-5 xl:grid-cols-[20rem_1fr]">
-        <Card className="h-fit bg-card/70">
+        <Card className="h-fit bg-card/70" data-tour="widget-list">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Criados</CardTitle>
             <Button
+              data-tour="widget-new"
               onClick={() => {
                 setTemplate(null);
                 setEditing("new");
@@ -250,7 +251,7 @@ function WidgetPageContent() {
             type={type}
           />
         ) : (
-          <Card className="bg-card/40">
+          <Card className="bg-card/40" data-tour="widget-editor">
             <CardContent className="flex min-h-64 flex-col items-center justify-center gap-3 p-8 text-center">
               <p className="text-muted-foreground">Selecione um item ao lado ou crie um novo.</p>
               <Button
@@ -448,7 +449,7 @@ function WidgetEditor({
   })();
 
   return (
-    <Card className="bg-card/70">
+    <Card className="bg-card/70" data-tour="widget-editor">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base">{media ? `Editar: ${media.title}` : `Novo — ${meta.title}`}</CardTitle>
         <Tabs

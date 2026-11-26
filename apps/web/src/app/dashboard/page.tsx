@@ -33,7 +33,7 @@ export default function DashboardPage() {
       {data ? (
         <div className="grid gap-5">
           <div className="grid gap-4 md:grid-cols-3">
-            <Card className="bg-card/70">
+            <Card className="bg-card/70" data-tour="dash-online">
               <CardHeader>
                 <CardTitle className="text-base">Terminais online</CardTitle>
               </CardHeader>
@@ -41,7 +41,7 @@ export default function DashboardPage() {
                 <Gauge label={`${data.screens.online} de ${data.screens.total} terminais online`} percent={onlinePct} />
               </CardContent>
             </Card>
-            <Card className="bg-card/70">
+            <Card className="bg-card/70" data-tour="dash-plays">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Exibições no mês</CardTitle>
@@ -68,7 +68,7 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="dash-stats">
             <StatCard icon={Tv} label="Terminais" value={data.screens.total} caption={`${data.screens.offline} offline`} />
             <StatCard icon={ListVideo} label="Mídias" value={data.mediaCount} />
             <StatCard icon={FolderKanban} label="Grupos" value={data.playlistCount} />
@@ -93,7 +93,7 @@ export default function DashboardPage() {
                 ))}
               </CardContent>
             </Card>
-            <Card className="bg-card/70">
+            <Card className="bg-card/70" data-tour="dash-favorites">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Star className="h-4 w-4 text-amber-500" /> Terminais favoritos

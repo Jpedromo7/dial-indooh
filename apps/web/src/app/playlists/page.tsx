@@ -39,7 +39,7 @@ export default function GroupsPage() {
     <AppShell description="Agrupe mídias e inclua o grupo inteiro nos terminais de uma vez." title="Grupos">
       <PageActions>
         <p className="text-sm text-muted-foreground">{groups.data?.length ?? 0} grupo(s)</p>
-        <Button onClick={() => setForm({ group: null })} type="button">
+        <Button data-tour="playlists-new" onClick={() => setForm({ group: null })} type="button">
           <Plus className="h-4 w-4" /> Novo grupo
         </Button>
       </PageActions>
@@ -58,7 +58,7 @@ export default function GroupsPage() {
         />
       ) : null}
       {groups.data?.length ? (
-        <Table>
+        <Table tourId="playlists-table">
           <thead>
             <tr>
               <Th>Nome</Th>

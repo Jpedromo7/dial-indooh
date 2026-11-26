@@ -222,9 +222,9 @@ export function Tabs<T extends string>({
   );
 }
 
-export function Table({ children }: { children: React.ReactNode }) {
+export function Table({ children, tourId }: { children: React.ReactNode; tourId?: string }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto rounded-lg border" data-tour={tourId}>
       <table className="w-full min-w-[640px] text-sm">{children}</table>
     </div>
   );

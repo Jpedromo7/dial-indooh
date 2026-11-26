@@ -4,13 +4,15 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { AppHeader } from "@/components/admin/app-header";
 import { AppSidebar } from "@/components/admin/app-sidebar";
+import { usePageTutorial } from "@/components/tutorial/page-tutorial";
 
 export function AppShell({ children, title, description }: { children: React.ReactNode; title: string; description?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const tutorial = usePageTutorial({ title, description });
 
   return (
       <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
-        <div className="hidden lg:block">
+        <div className="hidden lg:block" data-tour="sidebar">
           <div className="sticky top-0 h-screen">
             <AppSidebar />
           </div>
@@ -31,9 +33,15 @@ export function AppShell({ children, title, description }: { children: React.Rea
           </div>
         ) : null}
         <main className="min-w-0">
-          <AppHeader description={description} onOpenMenu={() => setMenuOpen(true)} title={title} />
+          <AppHeader
+            description={description}
+            onOpenHelp={tutorial.available ? tutorial.start : undefined}
+            onOpenMenu={() => setMenuOpen(true)}
+            title={title}
+          />
           <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8">{children}</div>
         </main>
+        {tutorial.element}
       </div>
   );
 }

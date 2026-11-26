@@ -58,14 +58,14 @@ export default function CompaniesPage() {
     <AppShell description="Anunciantes e lojas donos das mídias e dos terminais. Use nos filtros e relatórios." title="Empresas">
       <PageActions>
         <p className="text-sm text-muted-foreground">{companies.data?.length ?? 0} empresa(s)</p>
-        <Button onClick={() => open("new")} type="button">
+        <Button data-tour="companies-new" onClick={() => open("new")} type="button">
           <Plus className="h-4 w-4" /> Nova empresa
         </Button>
       </PageActions>
       {companies.error ? <ErrorBanner message={companies.error} /> : null}
       {companies.data?.length === 0 ? <EmptyState description="Cadastre anunciantes para organizar mídias e relatórios." icon={Building2} title="Nenhuma empresa" /> : null}
       {companies.data?.length ? (
-        <Table>
+        <Table tourId="companies-table">
           <thead>
             <tr>
               <Th>Nome</Th>

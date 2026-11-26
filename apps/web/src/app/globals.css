@@ -99,3 +99,9 @@ body {
     transform: translateX(-100%);
   }
 }
+
+/* Tutorial guiado: ao rolar até um elemento destacado, não esconder sob o cabeçalho fixo. */
+[data-tour] {
+  scroll-margin-top: 88px;
+  scroll-margin-bottom: 24px;
+}

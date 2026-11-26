@@ -81,6 +81,7 @@ export default function AccountsPage() {
       <PageActions>
         <p className="text-sm text-muted-foreground">{accounts.data?.length ?? 0} cliente(s)</p>
         <Button
+          data-tour="accounts-new"
           onClick={() => {
             setForm({ name: "", kind: "client", maxScreens: "", maxInstagram: "5", adminName: "", adminEmail: "", adminPassword: "" });
             setCreateOpen(true);
@@ -93,7 +94,7 @@ export default function AccountsPage() {
       {accounts.error ? <ErrorBanner message={accounts.error} /> : null}
       {accounts.data?.length === 0 ? <EmptyState description="Crie contas para seus clientes gerenciarem as próprias telas." icon={UsersRound} title="Nenhum cliente" /> : null}
       {accounts.data?.length ? (
-        <Table>
+        <Table tourId="accounts-table">
           <thead>
             <tr>
               <Th>Cliente</Th>

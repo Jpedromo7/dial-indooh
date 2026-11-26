@@ -55,7 +55,7 @@ export default function ReportsPage() {
 
   return (
     <AppShell description="Comprovação de exibição por mídia, grupo, terminal e período." title="Relatórios">
-      <Card className="mb-5 bg-card/70">
+      <Card className="mb-5 bg-card/70" data-tour="reports-filters">
         <CardContent className="grid gap-3 p-5 md:grid-cols-3 xl:grid-cols-7">
           <Field label="De">
             <Input onChange={(event) => setFilters({ ...filters, from: event.target.value })} type="date" value={filters.from} />
@@ -104,7 +104,7 @@ export default function ReportsPage() {
             </Select>
           </Field>
           <div className="flex items-end">
-            <Button className="w-full" disabled={isLoading} onClick={() => void generate()} type="button">
+            <Button className="w-full" data-tour="reports-generate" disabled={isLoading} onClick={() => void generate()} type="button">
               {isLoading ? "Gerando..." : "Gerar relatório"}
             </Button>
           </div>
@@ -117,7 +117,7 @@ export default function ReportsPage() {
             <span>
               Gerado em {formatDate(report.generatedAt)} por {report.generatedBy} · {report.mediaTitle ?? report.playlistName ?? "Todas as mídias"}
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-2" data-tour="reports-export">
               <a className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm text-foreground hover:bg-muted" href={apiClient.reportExportUrl("pdf", cleanFilters)}>
                 <FileText className="h-4 w-4 text-red-700 dark:text-red-400" /> PDF
               </a>
