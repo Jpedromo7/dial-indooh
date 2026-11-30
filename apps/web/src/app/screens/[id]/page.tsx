@@ -116,7 +116,10 @@ export default function ScreenDetailPage() {
   }, [data?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const interval = setInterval(() => void detail.refresh({ silent: true }), DETAIL_REFRESH_MS);
+    // Skip refreshes while the tab is hidden, so a forgotten panel tab doesn't keep the database awake.
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void detail.refresh({ silent: true });
+    }, DETAIL_REFRESH_MS);
     return () => clearInterval(interval);
   }, [detail.refresh]);
 

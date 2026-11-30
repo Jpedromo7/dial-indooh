@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { COMMAND_POLL_MS, HEARTBEAT_MS, LIVE_PREVIEW_HEARTBEAT_MS } from "../config/appConfig";
 import { BrandLogo } from "../components/BrandLogo";
 import { brandColors } from "../theme/brand";
 import { FooterBar } from "../components/FooterBar";
@@ -12,13 +11,13 @@ import { loadOfflineManifest, syncManifest } from "../services/manifestSync";
 import { maybeDailyRestart, resumeWatchdog } from "../services/maintenance";
 import { flushPlays } from "../services/playLog";
 import { pollAndRunScreenCommands } from "../services/screenCommands";
-import { reportScreenEvent } from "../services/screenEvents";
+import { flushScreenEvents, queueScreenEvent, reportScreenEvent } from "../services/screenEvents";
+import { scheduleOnClockSlots } from "../services/syncSchedule";
 import type { DeviceSession, PlaybackStatus, RemoteKeyCommand, TvItem, TvManifest } from "../types/signage";
 import { getErrorMessage } from "../utils/errors";
 
 type LoadedManifest = TvManifest & { items: TvItem[] };
 
-const PLAY_FLUSH_MS = 60 * 1000;
 const FOOTER_HEIGHT_RATIO = 0.085;
 
 interface PlayerScreenProps {
@@ -69,7 +68,7 @@ export function PlayerScreen({ onSessionExpired, session }: PlayerScreenProps) {
         applyManifest(offline);
       }
       setStatusMessage(offline?.items.length ? "" : `Sem conexão: ${getErrorMessage(error)}`);
-      void reportScreenEvent(session, { level: "warn", type: "playlist_sync_failed", message: getErrorMessage(error) });
+      queueScreenEvent({ level: "warn", type: "playlist_sync_failed", message: getErrorMessage(error) });
     }
   }, [applyManifest, onSessionExpired, session]);
 
@@ -81,40 +80,8 @@ export function PlayerScreen({ onSessionExpired, session }: PlayerScreenProps) {
     void refreshManifest();
   }, [applyManifest, refreshManifest]);
 
-  // Ciclo de atualização definido no painel (por terminal).
-  const refreshMinutes = manifest?.screen.refreshMinutes ?? 5;
-  useEffect(() => {
-    const interval = setInterval(() => void refreshManifest(), Math.max(1, refreshMinutes) * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [refreshManifest, refreshMinutes]);
-
-  useEffect(() => {
-    const send = () => postHeartbeat(session, playbackStatusRef.current).catch(() => undefined);
-    void send();
-    const interval = setInterval(send, Math.min(HEARTBEAT_MS, LIVE_PREVIEW_HEARTBEAT_MS));
-    return () => clearInterval(interval);
-  }, [session]);
-
-  // Vigia ativo enquanto o player roda; reinício diário de madrugada.
-  const timezone = manifest?.screen.timezone ?? "America/Sao_Paulo";
-  useEffect(() => {
-    void resumeWatchdog();
-    const interval = setInterval(() => void maybeDailyRestart(timezone, session), 60 * 1000);
-    return () => clearInterval(interval);
-  }, [session, timezone]);
-
-  useEffect(() => {
-    void reportPreviousUpdate(session);
-  }, [session]);
-
-  useEffect(() => {
-    void flushPlays(session);
-    const interval = setInterval(() => void flushPlays(session), PLAY_FLUSH_MS);
-    return () => clearInterval(interval);
-  }, [session]);
-
-  useEffect(() => {
-    const run = () =>
+  const runCommands = useCallback(
+    () =>
       pollAndRunScreenCommands(session, {
         refreshPlaylist: refreshManifest,
         restartPlayer: () => {
@@ -133,12 +100,39 @@ export function PlayerScreen({ onSessionExpired, session }: PlayerScreenProps) {
           await stopScreenMirror();
           await reportScreenEvent(session, { level: "info", type: "screen_mirror_stopped", message: "Espelhamento de tela encerrado." });
         }
-      }).catch(() => undefined);
+      }).catch(() => undefined),
+    [refreshManifest, session]
+  );
 
-    void run();
-    const interval = setInterval(run, COMMAND_POLL_MS);
+  // Toda a conversa com o servidor acontece junta, em horários fixos do relógio (a cada 15 min),
+  // para o banco de dados poder "dormir" entre um ciclo e outro. Na abertura do app roda uma vez na hora.
+  const syncRef = useRef<() => Promise<void>>(async () => undefined);
+  syncRef.current = async () => {
+    await postHeartbeat(session, playbackStatusRef.current).catch(() => undefined);
+    await runCommands();
+    await refreshManifest();
+    await flushPlays(session).catch(() => undefined);
+    await flushScreenEvents(session);
+  };
+
+  useEffect(() => {
+    void postHeartbeat(session, playbackStatusRef.current).catch(() => undefined);
+    void runCommands();
+    void flushPlays(session);
+    return scheduleOnClockSlots(() => syncRef.current());
+  }, [runCommands, session]);
+
+  // Vigia ativo enquanto o player roda; reinício diário de madrugada.
+  const timezone = manifest?.screen.timezone ?? "America/Sao_Paulo";
+  useEffect(() => {
+    void resumeWatchdog();
+    const interval = setInterval(() => void maybeDailyRestart(timezone, session), 60 * 1000);
     return () => clearInterval(interval);
-  }, [refreshManifest, session]);
+  }, [session, timezone]);
+
+  useEffect(() => {
+    void reportPreviousUpdate(session);
+  }, [session]);
 
   const orientation = manifest?.screen.orientation ?? "landscape";
   const portrait = orientation === "portrait";
@@ -174,7 +168,7 @@ export function PlayerScreen({ onSessionExpired, session }: PlayerScreenProps) {
               manifestVersion={manifestVersion}
               muted={!manifest.screen.soundEnabled}
               onError={(item, message) => {
-                void reportScreenEvent(session, { level: "error", type: "playback_error", message, mediaId: item.mediaId });
+                queueScreenEvent({ level: "error", type: "playback_error", message, mediaId: item.mediaId });
               }}
               onStatusChange={(status) => {
                 playbackStatusRef.current = status;

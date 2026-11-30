@@ -12,8 +12,11 @@ export const APP_VERSION = Constants.expoConfig?.version ?? "0.1.0";
 export const API_BASE_URL = normalizeApiUrl(extra?.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api");
 export const PLAYLIST_REFRESH_MS = minutesToMs(extra?.playlistRefreshMinutes ?? 5);
 export const HEARTBEAT_MS = minutesToMs(extra?.heartbeatMinutes ?? 2);
-export const LIVE_PREVIEW_HEARTBEAT_MS = 10 * 1000;
-export const COMMAND_POLL_MS = 5 * 1000;
+/**
+ * All server traffic (heartbeat, commands, play logs, playlist) happens together on these clock slots.
+ * Keeps the database idle between slots; remote commands and playlist changes reach the TV within one slot.
+ */
+export const SYNC_SLOT_MS = 15 * 60 * 1000;
 export const IMAGE_FALLBACK_DURATION_SECONDS = 10;
 export const NETWORK_RETRY_ATTEMPTS = 3;
 

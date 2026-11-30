@@ -40,10 +40,18 @@ export function AppHeader({
         .then((items) => active && setNotifications(items))
         .catch(() => undefined);
     void load();
-    const interval = setInterval(load, 60_000);
+    // Skip polling while the tab is hidden, so a forgotten panel tab doesn't keep the database awake.
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [session?.account.id]);
 

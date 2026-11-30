@@ -18,7 +18,8 @@ type PlaylistItemWithMedia = PlaylistItem & { media: Media };
 type PlaylistWithItems = Playlist & { items: PlaylistItemWithMedia[]; _count?: { screenItems?: number } };
 type MediaWithExtras = Media & { company?: Company | null; _count?: { screenItems?: number } };
 
-export const ONLINE_HEARTBEAT_WINDOW_MS = 3 * 60 * 1000;
+// TVs sync every 15 min (clock slots, see apps/tv syncSchedule) so the database can sleep between syncs.
+export const ONLINE_HEARTBEAT_WINDOW_MS = 20 * 60 * 1000;
 export const DEFAULT_IMAGE_SECONDS = 10;
 export const DEFAULT_VIDEO_SECONDS = 30;
 export const DEFAULT_WIDGET_SECONDS = 15;

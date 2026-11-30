@@ -99,7 +99,7 @@ const screens: Tour = {
     {
       target: "screens-table",
       title: "Lista de TVs",
-      body: "Cada linha é uma TV.\n• Status verde (Online) = funcionando.\n• Status vermelho (Offline) = desligada ou sem internet.\n• “Programação” mostra quantos itens passam nela.\nClique em uma linha para abrir a TV e mudar o que passa nela."
+      body: "Cada linha é uma TV.\n• Status verde (Online) = funcionando.\n• Status vermelho (Offline) = desligada ou sem internet.\n• “Programação” mostra quantos itens passam nela.\nClique em uma linha para abrir a TV e mudar o que passa nela.\nAs mudanças chegam na TV em até 15 minutos."
     },
     {
       target: "screens-actions",
