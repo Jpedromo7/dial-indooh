@@ -86,7 +86,8 @@ const screenEventTypeLabels: Record<string, string> = {
   playlist_synced: "Playlist sincronizada",
   playlist_sync_failed: "Falha ao sincronizar playlist",
   player_restarted: "Reprodutor reiniciado",
-  playback_error: "Erro de reprodução"
+  playback_error: "Erro de reprodução",
+  app_crashed: "App travou e reabriu"
 };
 
 export const screenOrientationLabels: Record<ScreenOrientation, string> = {

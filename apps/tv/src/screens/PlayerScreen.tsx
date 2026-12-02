@@ -8,7 +8,7 @@ import { ApiError } from "../services/apiClient";
 import { reportPreviousUpdate } from "../services/appUpdater";
 import { postHeartbeat } from "../services/heartbeat";
 import { loadOfflineManifest, syncManifest } from "../services/manifestSync";
-import { maybeDailyRestart, resumeWatchdog } from "../services/maintenance";
+import { maybeDailyRestart, reportPreviousCrash, resumeWatchdog } from "../services/maintenance";
 import { flushPlays } from "../services/playLog";
 import { pollAndRunScreenCommands } from "../services/screenCommands";
 import { flushScreenEvents, queueScreenEvent, reportScreenEvent } from "../services/screenEvents";
@@ -132,6 +132,7 @@ export function PlayerScreen({ onSessionExpired, session }: PlayerScreenProps) {
 
   useEffect(() => {
     void reportPreviousUpdate(session);
+    void reportPreviousCrash(session);
   }, [session]);
 
   const orientation = manifest?.screen.orientation ?? "landscape";

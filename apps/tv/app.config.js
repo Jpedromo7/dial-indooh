@@ -2,7 +2,7 @@ module.exports = {
   expo: {
     name: "D Player",
     slug: "dial-indooh-tv",
-    version: "2.3.0",
+    version: "2.3.1",
     icon: "./assets/d-player-icon.png",
     orientation: "landscape",
     userInterfaceStyle: "dark",
@@ -31,7 +31,7 @@ module.exports = {
     ],
     android: {
       package: "com.dialindooh.tv",
-      versionCode: 24,
+      versionCode: 25,
       adaptiveIcon: {
         foregroundImage: "./assets/d-player-adaptive-foreground.png",
         monochromeImage: "./assets/d-player-monochrome.png",

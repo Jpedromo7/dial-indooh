@@ -15,6 +15,34 @@ export async function resumeWatchdog() {
   await FileSystem.deleteAsync(PAUSE_FILE, { idempotent: true }).catch(() => undefined);
 }
 
+const CRASH_FILE = `${FileSystem.documentDirectory ?? ""}last_crash.txt`;
+
+/**
+ * O CrashGuard nativo grava o erro fatal em "last_crash.txt" antes de reabrir o app.
+ * Na abertura seguinte, envia ao painel (Eventos da tela) e apaga o arquivo.
+ */
+export async function reportPreviousCrash(session: DeviceSession) {
+  const content = await FileSystem.readAsStringAsync(CRASH_FILE).catch(() => null);
+  if (!content) return;
+  await FileSystem.deleteAsync(CRASH_FILE, { idempotent: true }).catch(() => undefined);
+
+  const [crashedAtMs, thread, ...traceLines] = content.split("\n");
+  const trace = traceLines.join("\n").trim();
+  const crashedAt = Number(crashedAtMs);
+  const summary = (traceLines[0] ?? "erro desconhecido").trim().slice(0, 380);
+  const { reportScreenEvent } = await import("./screenEvents");
+  await reportScreenEvent(session, {
+    level: "error",
+    type: "app_crashed",
+    message: `O app travou e foi reaberto automaticamente. ${summary}`.slice(0, 500),
+    metadata: {
+      crashedAt: Number.isFinite(crashedAt) ? new Date(crashedAt).toISOString() : null,
+      thread: thread ?? null,
+      trace
+    }
+  });
+}
+
 /**
  * Reinício diário entre 04:00 e 04:10 (fuso do terminal): libera memória das TV boxes
  * e aplica atualizações remotas do app: APK novo publicado no painel ou, se não houver, Expo Updates.

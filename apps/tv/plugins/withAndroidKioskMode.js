@@ -45,6 +45,7 @@ function withAndroidKioskMode(config) {
       fs.writeFileSync(path.join(javaDir, "Watchdog.java"), createWatchdogSource(packageName));
       fs.writeFileSync(path.join(javaDir, "WatchdogReceiver.java"), createWatchdogReceiverSource(packageName));
       fs.writeFileSync(path.join(javaDir, "WatchdogInitProvider.java"), createWatchdogProviderSource(packageName));
+      fs.writeFileSync(path.join(javaDir, "CrashGuard.java"), createCrashGuardSource(packageName));
 
       return dangerousConfig;
     }
@@ -281,11 +282,12 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 
-/** Inicia o vigia sempre que o processo do app sobe (inclusive logo apos a instalacao). */
+/** Inicia o vigia e o reinicio pos-travamento sempre que o processo do app sobe (inclusive logo apos a instalacao). */
 public class WatchdogInitProvider extends ContentProvider {
   @Override
   public boolean onCreate() {
     if (getContext() != null) {
+      CrashGuard.install(getContext());
       Watchdog.schedule(getContext());
     }
     return true;
@@ -314,6 +316,109 @@ public class WatchdogInitProvider extends ContentProvider {
   @Override
   public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
     return 0;
+  }
+}
+`;
+}
+
+function createCrashGuardSource(packageName) {
+  return `package ${packageName};
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.SystemClock;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Reinicio pos-travamento: se o app der erro fatal (Java ou JavaScript), grava o motivo em
+ * "last_crash.txt" (o app envia ao painel na proxima abertura), agenda a reabertura e encerra o
+ * processo sozinho. Assim o Android nao mostra a janela "D Player parou" nem bloqueia o vigia.
+ * Travamentos seguidos (3 em 5 min) esperam 1 minuto para reabrir, para nao ficar em loop.
+ */
+public final class CrashGuard implements Thread.UncaughtExceptionHandler {
+  static final String CRASH_FILE = "last_crash.txt";
+  private static final String PREFS = "dial_crash_guard";
+  private static final long QUICK_RESTART_MS = 2000L;
+  private static final long SLOW_RESTART_MS = 60 * 1000L;
+  private static final long LOOP_WINDOW_MS = 5 * 60 * 1000L;
+  private static final int LOOP_CRASHES = 3;
+  private static final int MAX_TRACE_CHARS = 6000;
+
+  private final Context context;
+
+  private CrashGuard(Context context) {
+    this.context = context;
+  }
+
+  static void install(Context context) {
+    if (Thread.getDefaultUncaughtExceptionHandler() instanceof CrashGuard) return;
+    Thread.setDefaultUncaughtExceptionHandler(new CrashGuard(context.getApplicationContext()));
+  }
+
+  @Override
+  public void uncaughtException(Thread thread, Throwable error) {
+    try {
+      writeTrace(thread, error);
+    } catch (Throwable ignored) {
+      // Sem espaco em disco etc.: reabre mesmo assim.
+    }
+    try {
+      if (!Watchdog.isPaused(context)) {
+        scheduleRestart(isCrashLoop() ? SLOW_RESTART_MS : QUICK_RESTART_MS);
+      }
+    } catch (Throwable ignored) {
+      // O vigia continua agendado e reabre o app no proximo ciclo.
+    }
+    android.os.Process.killProcess(android.os.Process.myPid());
+    System.exit(10);
+  }
+
+  private void writeTrace(Thread thread, Throwable error) throws Exception {
+    StringWriter trace = new StringWriter();
+    error.printStackTrace(new PrintWriter(trace));
+    String text = trace.toString();
+    if (text.length() > MAX_TRACE_CHARS) text = text.substring(0, MAX_TRACE_CHARS);
+    String content = System.currentTimeMillis() + "\\n" + thread.getName() + "\\n" + text;
+    try (FileOutputStream output = new FileOutputStream(new File(context.getFilesDir(), CRASH_FILE))) {
+      output.write(content.getBytes(StandardCharsets.UTF_8));
+    }
+  }
+
+  private boolean isCrashLoop() {
+    SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    long now = System.currentTimeMillis();
+    long windowStart = prefs.getLong("windowStart", 0L);
+    int count = prefs.getInt("count", 0);
+    if (now - windowStart > LOOP_WINDOW_MS) {
+      windowStart = now;
+      count = 0;
+    }
+    count++;
+    prefs.edit().putLong("windowStart", windowStart).putInt("count", count).commit();
+    return count >= LOOP_CRASHES;
+  }
+
+  private void scheduleRestart(long delayMs) {
+    Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+    AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+    if (launchIntent == null || alarmManager == null) return;
+    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    int flags = PendingIntent.FLAG_CANCEL_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+    PendingIntent pending = PendingIntent.getActivity(context, 4343, launchIntent, flags);
+    long at = SystemClock.elapsedRealtime() + delayMs;
+    if (Build.VERSION.SDK_INT >= 23) {
+      alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pending);
+    } else {
+      alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pending);
+    }
   }
 }
 `;
