@@ -24,6 +24,7 @@ import {
   Tv,
   Users,
   UsersRound,
+  Trophy,
   type LucideIcon
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
@@ -58,7 +59,8 @@ const widgetNav: NavItem[] = [
   { href: "/widgets/countdown", label: "Contagem regressiva", icon: Timer },
   { href: "/widgets/holidays", label: "Feriados", icon: CalendarDays },
   { href: "/widgets/birthdays", label: "Aniversariantes", icon: Cake },
-  { href: "/widgets/qrcode", label: "QR Code", icon: QrCode }
+  { href: "/widgets/qrcode", label: "QR Code", icon: QrCode },
+  { href: "/widgets/football", label: "Futebol", icon: Trophy }
 ];
 
 const adminNav: NavItem[] = [

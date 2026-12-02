@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Cake, CalendarDays, CloudSun, Clock, QrCode, Quote, Timer, DollarSign, Film, Instagram, Link2, ListVideo, Megaphone, Newspaper, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
+import { Cake, CalendarDays, CloudSun, Clock, QrCode, Quote, Timer, Trophy, DollarSign, Film, Instagram, Link2, ListVideo, Megaphone, Newspaper, Pencil, Plus, Search, Trash2, Youtube } from "lucide-react";
 import { MEDIA_TYPE_LABELS, type MediaDto, type MediaType } from "@dialindooh/shared";
 import { AppShell } from "@/components/layout/app-shell";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -30,7 +30,8 @@ const WIDGET_ROUTES: Partial<Record<MediaType, string>> = {
   countdown: "/widgets/countdown",
   holidays: "/widgets/holidays",
   birthdays: "/widgets/birthdays",
-  qrcode: "/widgets/qrcode"
+  qrcode: "/widgets/qrcode",
+  football: "/widgets/football"
 };
 
 export default function MediaPage() {
@@ -218,6 +219,7 @@ export default function MediaPage() {
           <ChooserLink href="/widgets/holidays" icon={CalendarDays} label="Feriados" />
           <ChooserLink href="/widgets/birthdays" icon={Cake} label="Aniversariantes" />
           <ChooserLink href="/widgets/qrcode" icon={QrCode} label="QR Code" />
+          <ChooserLink href="/widgets/football" icon={Trophy} label="Futebol" />
         </div>
       </Modal>
 

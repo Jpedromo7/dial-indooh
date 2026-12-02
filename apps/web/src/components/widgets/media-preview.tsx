@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CurrencyQuote, MediaDto, RssItem, WeatherData } from "@dialindooh/shared";
+import type { CurrencyQuote, FootballData, MediaDto, QuoteData, RssItem, WeatherData } from "@dialindooh/shared";
 import { useQrImage } from "@/components/widgets/extra-editors";
 import {
   BirthdaysPreview,
   ClockPreview,
   CountdownPreview,
   CurrencyPreview,
+  FootballPreview,
   HolidaysPreview,
   NoticePreview,
   QrPreview,
@@ -47,7 +48,8 @@ interface PreviewData {
   quotes?: CurrencyQuote[];
   weather?: WeatherData | null;
   rss?: RssItem[];
-  quote?: { text: string };
+  quote?: QuoteData;
+  football?: FootballData | null;
   holidays?: Array<{ date: string; name: string; weekday: string; daysUntil: number }>;
 }
 
@@ -65,6 +67,7 @@ export function DynamicMediaPreview({ media }: { media: MediaDto }) {
         return apiClient.previewWidget({ type: "weather", city: (config.city as string) || "São Paulo", state: (config.state as string) || (config.city ? null : "SP") });
       if (media.type === "rss" && config.url) return apiClient.previewWidget({ type: "rss", url: config.url as string, maxItems: 1 });
       if (media.type === "quote") return apiClient.previewWidget({ type: "quote", theme: config.theme as string, phrases: (config.phrases as string[]) ?? [] });
+      if (media.type === "football") return apiClient.previewWidget({ type: "football", league: (config.league as string) || "bra.1" });
       if (media.type === "holidays") return apiClient.previewWidget({ type: "holidays", count: Number(config.count) || 4 });
       return {};
     };
@@ -94,7 +97,7 @@ export function DynamicMediaPreview({ media }: { media: MediaDto }) {
       content = <NoticePreview config={config as never} />;
       break;
     case "quote":
-      content = <QuotePreview config={config as never} text={data.quote?.text ?? "…"} />;
+      content = <QuotePreview answer={data.quote?.answer} author={data.quote?.author} config={config as never} text={data.quote?.text ?? "…"} />;
       break;
     case "countdown":
       content = <CountdownPreview config={config as never} />;
@@ -104,6 +107,9 @@ export function DynamicMediaPreview({ media }: { media: MediaDto }) {
       break;
     case "birthdays":
       content = <BirthdaysPreview config={config as never} />;
+      break;
+    case "football":
+      content = <FootballPreview config={config as never} data={data.football ?? null} />;
       break;
     case "qrcode":
       content = <QrPreview config={config as never} qrImage={qrImage} />;

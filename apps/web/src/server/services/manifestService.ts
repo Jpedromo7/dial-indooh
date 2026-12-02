@@ -6,6 +6,8 @@ import {
   getZonedNow,
   qrText,
   type BirthdaysConfig,
+  type CountdownConfig,
+  type FootballConfig,
   type HolidaysConfig,
   type QrCodeConfig,
   type QuoteConfig,
@@ -21,7 +23,7 @@ import {
 import { prisma } from "@/server/db";
 import { ApiError } from "@/server/http";
 import { pickQuote } from "@/server/content/phrases";
-import { getCurrencyQuotes, getInstagramPosts, getRssItems, getUpcomingHolidays, getWeather } from "@/server/services/externalData";
+import { getCurrencyQuotes, getFootball, getInstagramPosts, getRssItems, getUpcomingHolidays, getWeather } from "@/server/services/externalData";
 import { getMediaDurationSeconds, publicMediaConfig } from "@/server/utils/serializers";
 
 const FILE_TYPES = new Set(["image", "video"]);
@@ -151,7 +153,7 @@ async function toManifestItem(
     }
   }
 
-  const config = publicMediaConfig(media);
+  let config = publicMediaConfig(media);
   const rawConfig = (media.config ?? {}) as Record<string, unknown>;
   let data: ManifestItem["data"] = null;
 
@@ -180,7 +182,17 @@ async function toManifestItem(
     case "quote": {
       const quoteConfig = config as QuoteConfig | null;
       const today = getZonedNow(screen.timezone).date;
-      data = { quote: { text: pickQuote(quoteConfig?.theme, quoteConfig?.phrases, today, media.id.length) } };
+      data = { quote: pickQuote(quoteConfig?.theme, quoteConfig?.phrases, today, media.id.length) };
+      break;
+    }
+    case "countdown": {
+      const countdown = config as CountdownConfig | null;
+      if (countdown?.repeatYearly) config = rollCountdownYear(countdown);
+      break;
+    }
+    case "football": {
+      const league = (config as FootballConfig | null)?.league ?? "bra.1";
+      data = { football: await getFootball(league) };
       break;
     }
     case "holidays": {
@@ -209,6 +221,7 @@ async function toManifestItem(
   if (media.type === "currency" && !data?.quotes?.length) return null;
   if (media.type === "rss" && !data?.rss?.length) return null;
   if (media.type === "instagram" && !data?.posts?.length) return null;
+  if (media.type === "football" && !data?.football) return null;
 
   return {
     key: entry.key,
@@ -225,6 +238,23 @@ async function toManifestItem(
     config,
     data
   };
+}
+
+/**
+ * Contagem anual (Natal, Ano Novo): um dia depois da data, passa a contar para a do ano seguinte.
+ * "{ano}" no título e na mensagem final vira o ano da data alvo.
+ */
+export function rollCountdownYear(config: CountdownConfig, now = new Date()): CountdownConfig {
+  const target = new Date(config.target);
+  if (Number.isNaN(target.getTime())) return config;
+  const graceMs = 24 * 60 * 60 * 1000;
+  while (target.getTime() + graceMs < now.getTime()) {
+    target.setUTCFullYear(target.getUTCFullYear() + 1);
+  }
+  // Ano no fuso de Brasília (o alvo de Ano Novo é 03:00 UTC do dia 1º).
+  const year = String(new Date(target.getTime() - 3 * 60 * 60 * 1000).getUTCFullYear());
+  const fill = (text: string | null | undefined) => (text ? text.replaceAll("{ano}", year) : text);
+  return { ...config, target: target.toISOString(), title: fill(config.title) ?? "", finishedText: fill(config.finishedText) ?? null };
 }
 
 function mergeSchedules(media: Media, playlist: Playlist | null): ScheduleDto {

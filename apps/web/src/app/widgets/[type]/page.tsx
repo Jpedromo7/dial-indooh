@@ -7,7 +7,9 @@ import type {
   ClockConfig,
   CurrencyConfig,
   CurrencyQuote,
+  FootballData,
   InstagramConfig,
+  QuoteData,
   MediaDto,
   NoticeConfig,
   RssConfig,
@@ -26,6 +28,7 @@ import {
   ClockPreview,
   CountdownPreview,
   CurrencyPreview,
+  FootballPreview,
   HolidaysPreview,
   QrPreview,
   QuotePreview,
@@ -34,7 +37,7 @@ import {
   RssPreview,
   WeatherPreview
 } from "@/components/widgets/widget-preview";
-import { BackgroundImageField, BirthdaysEditor, CountdownEditor, HolidaysEditor, QrEditor, QuoteEditor, useQrImage } from "@/components/widgets/extra-editors";
+import { BackgroundImageField, BirthdaysEditor, CountdownEditor, FootballEditor, HolidaysEditor, QrEditor, QuoteEditor, useQrImage } from "@/components/widgets/extra-editors";
 import { useToast } from "@/components/feedback/toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -109,6 +112,12 @@ const META: Record<WidgetMediaType, { title: string; description: string; defaul
     description: "Aniversariantes do mês (equipe, alunos, clientes). Só aparece quando há aniversariante.",
     defaultTitle: "Aniversariantes do mês",
     defaultConfig: { title: "", people: [], background: "#c026d3", color: "#ffffff" }
+  },
+  football: {
+    title: "Futebol",
+    description: "Jogos da rodada com placar ou a tabela do campeonato. Atualiza sozinho.",
+    defaultTitle: "Futebol: jogos da rodada",
+    defaultConfig: { view: "jogos", league: "bra.1", title: "", background: "#14532d", color: "#ffffff" }
   },
   qrcode: {
     title: "QR Code",
@@ -311,7 +320,8 @@ function WidgetEditor({
   const [rss, setRss] = useState<RssItem[]>([]);
   const [instagramToken, setInstagramToken] = useState("");
   const [instagramUser, setInstagramUser] = useState<string | null>(((media?.config as InstagramConfig | null)?.username as string | undefined) ?? null);
-  const [quoteText, setQuoteText] = useState("");
+  const [quote, setQuote] = useState<QuoteData | null>(null);
+  const [football, setFootball] = useState<FootballData | null>(null);
   const [holidays, setHolidays] = useState<Array<{ date: string; name: string; weekday: string; daysUntil: number }>>([]);
   const qrImage = useQrImage(type === "qrcode" ? config : {});
   const [rssSources, setRssSources] = useState<Array<{ id: string; name: string; url: string }>>([]);
@@ -327,8 +337,8 @@ function WidgetEditor({
   }, [type]);
 
   const previewKey = useMemo(
-    () => JSON.stringify({ c: config.currencies, city: config.city, state: config.state, url: config.url, t: config.theme, p: config.phrases, n: config.count }),
-    [config.city, config.count, config.currencies, config.phrases, config.state, config.theme, config.url]
+    () => JSON.stringify({ c: config.currencies, city: config.city, state: config.state, url: config.url, t: config.theme, p: config.phrases, n: config.count, l: config.league }),
+    [config.city, config.count, config.currencies, config.league, config.phrases, config.state, config.theme, config.url]
   );
 
   useEffect(() => {
@@ -345,8 +355,11 @@ function WidgetEditor({
       if (type === "quote") {
         apiClient
           .previewWidget({ type, theme: config.theme as string, phrases: ((config.phrases as string[]) ?? []).filter(Boolean) })
-          .then((data) => setQuoteText(data.quote?.text ?? ""))
+          .then((data) => setQuote(data.quote ?? null))
           .catch(() => undefined);
+      }
+      if (type === "football") {
+        apiClient.previewWidget({ type, league: (config.league as string) || "bra.1" }).then((data) => setFootball(data.football ?? null)).catch(() => setFootball(null));
       }
       if (type === "holidays") {
         apiClient.previewWidget({ type, count: Number(config.count) || 4 }).then((data) => setHolidays(data.holidays ?? [])).catch(() => undefined);
@@ -424,7 +437,9 @@ function WidgetEditor({
       case "notice":
         return <NoticePreview config={config as unknown as NoticeConfig} portrait={portrait} />;
       case "quote":
-        return <QuotePreview config={config as never} portrait={portrait} text={quoteText || "Carregando frase..."} />;
+        return <QuotePreview answer={quote?.answer} author={quote?.author} config={config as never} portrait={portrait} text={quote?.text || "Carregando frase..."} />;
+      case "football":
+        return <FootballPreview config={config as never} data={football} portrait={portrait} />;
       case "countdown":
         return <CountdownPreview config={config as never} portrait={portrait} />;
       case "holidays":
@@ -581,6 +596,7 @@ function WidgetEditor({
           {type === "holidays" ? <HolidaysEditor config={config} set={set} /> : null}
           {type === "birthdays" ? <BirthdaysEditor config={config} set={set} /> : null}
           {type === "qrcode" ? <QrEditor config={config} set={set} /> : null}
+          {type === "football" ? <FootballEditor config={config} set={set} /> : null}
 
           {type !== "instagram" ? (
             <BackgroundImageField onChange={(url) => set("backgroundImageUrl", url)} value={(config.backgroundImageUrl as string | null) ?? null} />

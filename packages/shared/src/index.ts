@@ -11,7 +11,8 @@ export type WidgetMediaType =
   | "countdown"
   | "holidays"
   | "birthdays"
-  | "qrcode";
+  | "qrcode"
+  | "football";
 
 export type MediaType = FileMediaType | "youtube" | "url" | WidgetMediaType;
 
@@ -30,7 +31,8 @@ export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   countdown: "Contagem regressiva",
   holidays: "Feriados",
   birthdays: "Aniversariantes",
-  qrcode: "QR Code"
+  qrcode: "QR Code",
+  football: "Futebol"
 };
 
 export type MediaStatus = "pending" | "processing" | "ready" | "failed";
@@ -159,7 +161,16 @@ export interface InstagramConfig {
   tokenExpiresAt?: string | null;
 }
 
-export type QuoteTheme = "motivacional" | "curiosidades" | "saude" | "academia" | "treino" | "personalizado";
+export type QuoteTheme =
+  | "motivacional"
+  | "curiosidades"
+  | "saude"
+  | "academia"
+  | "treino"
+  | "charadas"
+  | "piadas"
+  | "quiz"
+  | "personalizado";
 
 export interface QuoteConfig {
   theme: QuoteTheme;
@@ -177,6 +188,8 @@ export interface CountdownConfig {
   /** Data/hora alvo (ISO). */
   target: string;
   finishedText?: string | null;
+  /** Repete todo ano (Natal, Ano Novo): passada a data, conta para a do ano seguinte. "{ano}" no título vira o ano. */
+  repeatYearly?: boolean;
   background: string;
   /** Foto de fundo (opcional), escurecida para o texto continuar legível. */
   backgroundImageUrl?: string | null;
@@ -607,6 +620,49 @@ export interface RssItem {
 export interface QuoteData {
   text: string;
   author?: string | null;
+  /** Charadas, piadas e quiz: resposta revelada na segunda metade da exibição. */
+  answer?: string | null;
+}
+
+export interface FootballConfig {
+  /** "jogos": partidas da rodada; "tabela": classificação. */
+  view: "jogos" | "tabela";
+  /** Campeonato (código ESPN). bra.1 = Brasileirão Série A. */
+  league: string;
+  title?: string | null;
+  background: string;
+  backgroundImageUrl?: string | null;
+  color: string;
+}
+
+export interface FootballTeam {
+  name: string;
+  short: string;
+  logo: string | null;
+}
+
+export interface FootballMatch {
+  id: string;
+  startsAt: string;
+  state: "pre" | "in" | "post";
+  /** Minuto do jogo ou "Intervalo"/"Encerrado". */
+  clock: string | null;
+  home: FootballTeam & { score: number | null };
+  away: FootballTeam & { score: number | null };
+}
+
+export interface FootballStanding extends FootballTeam {
+  rank: number;
+  points: number;
+  played: number;
+  wins: number;
+  goalDiff: number;
+}
+
+export interface FootballData {
+  league: string;
+  matches: FootballMatch[];
+  standings: FootballStanding[];
 }
 
 export interface HolidayItem {
@@ -645,6 +701,7 @@ export interface ManifestItem {
     posts?: InstagramPost[];
     quote?: QuoteData | null;
     holidays?: HolidayItem[];
+    football?: FootballData | null;
     /** QR Code pronto (PNG em data URL). */
     qrImage?: string | null;
   } | null;

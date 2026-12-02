@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import type { CurrencyQuote, InstagramPost, RssItem, WeatherData } from "@dialindooh/shared";
+import type { CurrencyQuote, FootballData, FootballMatch, FootballStanding, InstagramPost, RssItem, WeatherData } from "@dialindooh/shared";
 import { prisma } from "@/server/db";
 
 /**
@@ -253,7 +253,28 @@ export async function getRssItems(url: string, maxItems = 5): Promise<RssItem[]>
     return parseRss(text);
   });
 
-  return (items ?? []).slice(0, maxItems);
+  return (items ?? []).filter((item) => !isUpsetting(item)).slice(0, maxItems);
+}
+
+/**
+ * Notícia que não combina com TV de comércio (academia, loja, clínica): morte, crime, acidente, guerra.
+ * Roda depois do cache, então mudar a lista vale na hora.
+ */
+const UPSETTING_WORDS = [
+  "morte", "mortes", "morto", "morta", "mortos", "mortas", "morre", "morrem", "morreu", "falece", "faleceu", "falecimento", "óbito",
+  "assassinato", "assassinada", "assassinado", "assassino", "homicídio", "feminicídio", "matou", "crime",
+  "crimes", "criminoso", "criminosos", "estupro", "estuprada", "abuso sexual", "tiro", "tiros", "tiroteio", "baleado", "baleada",
+  "esfaqueado", "esfaqueada", "facada", "sequestro", "sequestrado", "tráfico", "traficante", "preso", "presa", "presos", "prisão",
+  "polícia", "policial", "policiais", "cadáver", "corpo encontrado", "velório", "enterro", "luto", "tragédia", "acidente", "atropelado",
+  "atropelada", "atropelamento", "desabamento", "incêndio", "naufrágio", "guerra", "bombardeio", "terrorista", "terrorismo",
+  "suicídio", "violência", "agressão", "agredido", "agredida", "espancado", "espancada", "pedofilia", "massacre", "chacina",
+  "desaparecido", "desaparecida", "golpe", "fraude", "arremessado"
+];
+// \b não funciona com acentos; usa "não é letra" nas bordas.
+const UPSETTING_NEWS = new RegExp(`(?<!\\p{L})(${UPSETTING_WORDS.join("|")})(?!\\p{L})`, "iu");
+
+export function isUpsetting(item: Pick<RssItem, "title" | "description">) {
+  return UPSETTING_NEWS.test(`${item.title} ${item.description ?? ""}`);
 }
 
 export function parseRss(xml: string): RssItem[] {
@@ -319,6 +340,77 @@ function toIso(value: string) {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/* ---------- Futebol (placar e tabela públicos da ESPN, sem chave) ---------- */
+
+const FOOTBALL_LEAGUES = new Set(["bra.1", "bra.2", "conmebol.libertadores"]);
+const ESPN = "https://site.api.espn.com/apis";
+
+type EspnTeam = { displayName?: string; shortDisplayName?: string; abbreviation?: string; logo?: string; logos?: Array<{ href?: string }> };
+type EspnStanding = { team?: EspnTeam; stats?: Array<{ name: string; value?: number }> };
+type EspnCompetitor = { homeAway?: string; score?: string; team?: EspnTeam };
+type EspnEvent = {
+  id: string;
+  date: string;
+  status?: { displayClock?: string; type?: { state?: string; name?: string } };
+  competitions?: Array<{ competitors?: EspnCompetitor[] }>;
+};
+
+export async function getFootball(league: string): Promise<FootballData | null> {
+  if (!FOOTBALL_LEAGUES.has(league)) return null;
+
+  const [matches, standings] = await Promise.all([
+    // Placar: 10 min. As TVs sincronizam a cada 15 min, então mostram o placar daquele momento.
+    cached<FootballMatch[]>(`football:matches:${league}`, 10 * 60, async () => {
+      const response = await fetchWithTimeout(`${ESPN}/site/v2/sports/soccer/${league}/scoreboard?lang=pt&region=br`);
+      const json = (await response.json()) as { events?: EspnEvent[] };
+      return (json.events ?? []).map(toMatch).filter((match): match is FootballMatch => Boolean(match));
+    }),
+    cached<FootballStanding[]>(`football:standings:${league}`, 3 * 60 * 60, async () => {
+      const response = await fetchWithTimeout(`${ESPN}/v2/sports/soccer/${league}/standings?lang=pt&region=br`);
+      const json = (await response.json()) as { children?: Array<{ standings?: { entries?: EspnStanding[] } }> };
+      return (json.children?.[0]?.standings?.entries ?? [])
+        .map((entry, index) => {
+          const stat = (name: string) => Number(entry.stats?.find((item) => item.name === name)?.value ?? 0);
+          return {
+            rank: stat("rank") || index + 1,
+            name: entry.team?.shortDisplayName ?? entry.team?.displayName ?? "",
+            short: entry.team?.abbreviation ?? "",
+            logo: entry.team?.logos?.[0]?.href ?? null,
+            points: stat("points"),
+            played: stat("gamesPlayed"),
+            wins: stat("wins"),
+            goalDiff: stat("pointDifferential")
+          };
+        })
+        .filter((team) => team.name)
+        .sort((left, right) => left.rank - right.rank);
+    })
+  ]);
+
+  if (!matches?.length && !standings?.length) return null;
+  return { league, matches: matches ?? [], standings: standings ?? [] };
+}
+
+function toMatch(event: EspnEvent): FootballMatch | null {
+  const competitors = event.competitions?.[0]?.competitors ?? [];
+  const home = competitors.find((item) => item.homeAway === "home");
+  const away = competitors.find((item) => item.homeAway === "away");
+  if (!home?.team || !away?.team) return null;
+
+  const rawState = event.status?.type?.state;
+  const state: FootballMatch["state"] = rawState === "in" || rawState === "post" ? rawState : "pre";
+  const clock =
+    state === "post" ? "Encerrado" : event.status?.type?.name === "STATUS_HALFTIME" ? "Intervalo" : state === "in" ? (event.status?.displayClock ?? null) : null;
+  const team = (side: EspnCompetitor) => ({
+    name: side.team?.shortDisplayName ?? side.team?.displayName ?? "",
+    short: side.team?.abbreviation ?? "",
+    logo: side.team?.logo ?? side.team?.logos?.[0]?.href ?? null,
+    score: state === "pre" ? null : Number(side.score ?? 0)
+  });
+
+  return { id: event.id, startsAt: event.date, state, clock, home: team(home), away: team(away) };
 }
 
 /* ---------- Feriados nacionais (BrasilAPI) ---------- */

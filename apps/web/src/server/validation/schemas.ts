@@ -67,7 +67,8 @@ export const mediaTypeSchema = z.enum([
   "countdown",
   "holidays",
   "birthdays",
-  "qrcode"
+  "qrcode",
+  "football"
 ]);
 
 export const scheduleSchema = z.object({
@@ -153,7 +154,7 @@ export const instagramConfigSchema = z.object({
 });
 
 export const quoteConfigSchema = z.object({
-  theme: z.enum(["motivacional", "curiosidades", "saude", "academia", "treino", "personalizado"]).default("motivacional"),
+  theme: z.enum(["motivacional", "curiosidades", "saude", "academia", "treino", "charadas", "piadas", "quiz", "personalizado"]).default("motivacional"),
   title: shortText(80),
   phrases: z.array(z.string().trim().min(1).max(280)).max(100).default([]),
   background: color.default("#0f766e"),
@@ -165,10 +166,20 @@ export const countdownConfigSchema = z.object({
   title: z.string().trim().min(1, "Informe o título.").max(120),
   target: z.string().datetime({ offset: true }),
   finishedText: shortText(160),
+  repeatYearly: z.boolean().optional(),
   background: color.default("#be123c"),
   backgroundImageUrl: z.string().url().max(1000).nullable().optional(),
   color: color.default("#ffffff"),
   imageUrl: z.string().url().nullable().optional()
+});
+
+export const footballConfigSchema = z.object({
+  view: z.enum(["jogos", "tabela"]).default("jogos"),
+  league: z.enum(["bra.1", "bra.2", "conmebol.libertadores"]).default("bra.1"),
+  title: shortText(80),
+  background: color.default("#14532d"),
+  backgroundImageUrl: z.string().url().max(1000).nullable().optional(),
+  color: color.default("#ffffff")
 });
 
 export const holidaysConfigSchema = z.object({

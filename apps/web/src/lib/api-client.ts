@@ -23,6 +23,8 @@ import type {
   SessionDto,
   UserDto,
   CurrencyQuote,
+  FootballData,
+  QuoteData,
   RssItem,
   WeatherData
 } from "@dialindooh/shared";
@@ -252,7 +254,8 @@ export const apiClient = {
 
   /* conteúdos dinâmicos */
   previewWidget: (input: {
-    type: "currency" | "weather" | "rss" | "quote" | "holidays";
+    type: "currency" | "weather" | "rss" | "quote" | "holidays" | "football";
+    league?: string;
     currencies?: string[];
     city?: string | null;
     state?: string | null;
@@ -266,7 +269,8 @@ export const apiClient = {
       quotes?: CurrencyQuote[];
       weather?: WeatherData | null;
       rss?: RssItem[];
-      quote?: { text: string };
+      quote?: QuoteData;
+      football?: FootballData | null;
       holidays?: Array<{ date: string; name: string; weekday: string; daysUntil: number }>;
     }>("/api/widgets/preview", "POST", input),
   verifyInstagram: (accessToken: string) => request<{ username: string; id: string }>("/api/widgets/instagram", "POST", { accessToken }),

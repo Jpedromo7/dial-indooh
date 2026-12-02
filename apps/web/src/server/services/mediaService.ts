@@ -8,6 +8,7 @@ import { serializeMedia } from "@/server/utils/serializers";
 import {
   birthdaysConfigSchema,
   countdownConfigSchema,
+  footballConfigSchema,
   holidaysConfigSchema,
   qrcodeConfigSchema,
   quoteConfigSchema,
@@ -321,6 +322,8 @@ async function parseWidgetConfig(type: MediaType, config: Record<string, unknown
       return birthdaysConfigSchema.parse(config);
     case "qrcode":
       return qrcodeConfigSchema.parse(config);
+    case "football":
+      return footballConfigSchema.parse(config);
     default:
       throw new ApiError(422, "invalid_media_type", "Tipo de mídia inválido.");
   }

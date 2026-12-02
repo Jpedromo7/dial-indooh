@@ -6,7 +6,7 @@ import { recordPlay } from "../../services/playLog";
 import type { PlaybackStatus, RemoteKeyCommand, TvItem, TvPlaylistItem } from "../../types/signage";
 import { ClockWidget, CurrencyWidget, InstagramWidget, NoticeWidget, RssWidget, WeatherWidget } from "../widgets/Widgets";
 import { WebContent } from "../widgets/WebContent";
-import { BirthdaysWidget, CountdownWidget, HolidaysWidget, QrCodeWidget, QuoteWidget } from "../widgets/ExtraWidgets";
+import { BirthdaysWidget, CountdownWidget, FootballWidget, HolidaysWidget, QrCodeWidget, QuoteWidget } from "../widgets/ExtraWidgets";
 import { ImageDisplay } from "./ImageDisplay";
 import { VideoPlayer } from "./VideoPlayer";
 
@@ -241,6 +241,9 @@ export function ManifestPlayer({
       break;
     case "qrcode":
       content = <QrCodeWidget item={item} key={current.cycle} portrait={portrait} />;
+      break;
+    case "football":
+      content = <FootballWidget item={item} key={current.cycle} timezone={timezone} />;
       break;
     default:
       content = null;

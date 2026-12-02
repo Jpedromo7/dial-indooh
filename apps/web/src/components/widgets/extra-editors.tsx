@@ -25,6 +25,9 @@ export function QuoteEditor({ config, set }: { config: Config; set: Setter }) {
           <option value="saude">Dica de saúde</option>
           <option value="academia">Academia: guarde os pesos e boas práticas</option>
           <option value="treino">Academia: motivação de treino</option>
+          <option value="charadas">Charada (pergunta e resposta)</option>
+          <option value="piadas">Piada (pergunta e resposta)</option>
+          <option value="quiz">Quiz de saúde e treino</option>
           <option value="personalizado">Minhas frases</option>
         </Select>
       </Field>
@@ -48,8 +51,36 @@ export function QuoteEditor({ config, set }: { config: Config; set: Setter }) {
           />
         </Field>
       ) : (
-        <p className="text-xs text-muted-foreground">Textos prontos selecionados pela plataforma; muda automaticamente todo dia.</p>
+        <p className="text-xs text-muted-foreground">
+          {["charadas", "piadas", "quiz"].includes(theme)
+            ? "Textos prontos. A TV mostra a pergunta e, na metade do tempo, a resposta. Troca a cada hora."
+            : "Textos prontos selecionados pela plataforma; mudam sozinhos."}
+        </p>
       )}
+    </>
+  );
+}
+
+export function FootballEditor({ config, set }: { config: Config; set: Setter }) {
+  return (
+    <>
+      <Field label="Mostrar">
+        <Select onChange={(event) => set("view", event.target.value)} value={(config.view as string) ?? "jogos"}>
+          <option value="jogos">Jogos da rodada (placar)</option>
+          <option value="tabela">Tabela de classificação</option>
+        </Select>
+      </Field>
+      <Field label="Campeonato">
+        <Select onChange={(event) => set("league", event.target.value)} value={(config.league as string) ?? "bra.1"}>
+          <option value="bra.1">Brasileirão Série A</option>
+          <option value="bra.2">Brasileirão Série B</option>
+          <option value="conmebol.libertadores">Libertadores</option>
+        </Select>
+      </Field>
+      <Field hint="Deixe vazio para usar o padrão" label="Título">
+        <Input maxLength={80} onChange={(event) => set("title", event.target.value)} value={(config.title as string) ?? ""} />
+      </Field>
+      <p className="text-xs text-muted-foreground">Placar e tabela atualizam sozinhos. Na TV, o placar chega com até 15 minutos de atraso.</p>
     </>
   );
 }
@@ -72,6 +103,10 @@ export function CountdownEditor({ config, set }: { config: Config; set: Setter }
       <Field label="Texto quando chegar a data">
         <Input maxLength={160} onChange={(event) => set("finishedText", event.target.value)} placeholder="Feliz Natal!" value={(config.finishedText as string) ?? ""} />
       </Field>
+      <label className="flex items-center gap-2 text-sm">
+        <input checked={Boolean(config.repeatYearly)} onChange={(event) => set("repeatYearly", event.target.checked)} type="checkbox" />
+        Repetir todo ano (ex.: Natal, Ano Novo). Use {"{ano}"} no título para mostrar o ano.
+      </label>
       <ImageUploadField label="Imagem (opcional)" onChange={(url) => set("imageUrl", url)} value={(config.imageUrl as string) ?? null} />
     </>
   );
